@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>USD → MXN</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;600&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --bg:#0a0f1e; --card:rgba(255,255,255,0.04); --border:rgba(255,255,255,0.08);
+      --green:#00e5a0; --red:#ff4d6d; --gold:#f5c842;
+      --text:#e8eaf2; --muted:rgba(232,234,242,0.45);
+    }
+    html,body { height:100%; background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    body::before { content:''; position:fixed; top:-40%; left:-20%; width:80%; height:80%; background:radial-gradient(ellipse,rgba(0,229,160,0.07) 0%,transparent 70%); pointer-events:none; }
+    body::after  { content:''; position:fixed; bottom:-30%; right:-10%; width:60%; height:60%; background:radial-gradient(ellipse,rgba(245,200,66,0.06) 0%,transparent 70%); pointer-events:none; }
+
+    .widget { width:340px; background:var(--card); border:1px solid var(--border); border-radius:28px; padding:28px 26px 24px; backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); box-shadow:0 0 0 1px rgba(255,255,255,0.03),0 40px 80px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.08); animation:fadeIn 0.6s ease both; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; }
+    .flag-pair { display:flex; align-items:center; gap:6px; }
+    .flag { font-size:20px; line-height:1; }
+    .arrow-icon { font-size:11px; color:var(--muted); }
+    .pair-label { font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.12em; color:var(--muted); text-transform:uppercase; margin-top:4px; }
+    .live-dot { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--green); font-family:'DM Mono',monospace; }
+    .dot { width:6px; height:6px; background:var(--green); border-radius:50%; animation:pulse 2s ease-in-out infinite; box-shadow:0 0 8px var(--green); }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+
+    .rate-section { margin-bottom:20px; }
+    .rate-label { font-size:11px; color:var(--muted); margin-bottom:4px; }
+    .rate-main { display:flex; align-items:baseline; gap:6px; margin-bottom:8px; }
+    .currency-from { font-family:'DM Mono',monospace; font-size:15px; font-weight:300; color:var(--muted); }
+    .rate-value { font-family:'DM Mono',monospace; font-size:48px; font-weight:400; letter-spacing:-0.02em; color:var(--text); line-height:1; transition:all 0.4s; }
+    .rate-value.loading { animation:shimmer 1.2s ease infinite; }
+    @keyframes shimmer { 0%,100%{opacity:.25} 50%{opacity:.7} }
+    .currency-to { font-family:'DM Mono',monospace; font-size:15px; font-weight:300; color:var(--gold); }
+
+    .change-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:20px; font-family:'DM Mono',monospace; font-size:11px; font-weight:500; }
+    .change-badge.up   { background:rgba(0,229,160,.12); color:var(--green); border:1px solid rgba(0,229,160,.2); }
+    .change-badge.down { background:rgba(255,77,109,.12); color:var(--red);   border:1px solid rgba(255,77,109,.2); }
+    .change-badge.flat { background:rgba(255,255,255,.06); color:var(--muted); border:1px solid var(--border); }
+
+    .divider { height:1px; background:var(--border); margin:18px 0; }
+
+    .converter { margin-bottom:18px; }
+    .input-row { display:flex; align-items:center; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:14px; padding:12px 16px; gap:10px; margin-bottom:8px; transition:border-color .2s; }
+    .input-row:focus-within { border-color:rgba(0,229,160,.35); background:rgba(0,229,160,.03); }
+    .input-currency { font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); min-width:32px; }
+    .input-field { flex:1; background:none; border:none; outline:none; font-family:'DM Mono',monospace; font-size:20px; color:var(--text); min-width:0; }
+    .input-field::placeholder { color:rgba(232,234,242,.2); }
+    .result-row { background:rgba(245,200,66,.04); border:1px solid rgba(245,200,66,.15); }
+    .result-value { font-family:'DM Mono',monospace; font-size:20px; color:var(--gold); flex:1; }
+
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .stat { background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
+    .stat-label { font-size:10px; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; margin-bottom:3px; }
+    .stat-value { font-family:'DM Mono',monospace; font-size:13px; color:var(--text); }
+
+    .footer { display:flex; justify-content:space-between; align-items:center; margin-top:16px; }
+    .updated { font-size:10px; color:var(--muted); font-family:'DM Mono',monospace; }
+    .refresh-btn { background:none; border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:16px; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .2s; }
+    .refresh-btn:hover { border-color:var(--green); color:var(--green); background:rgba(0,229,160,.06); }
+    .refresh-btn.spinning { animation:spin .7s linear; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .source-tag { font-size:9px; color:rgba(232,234,242,.18); font-family:'DM Mono',monospace; text-align:center; margin-top:14px; }
+  </style>
+</head>
+<body>
+<div class="widget">
+  <div class="header">
+    <div>
+      <div class="flag-pair">
+        <span class="flag">🇺🇸</span>
+        <span class="arrow-icon">→</span>
+        <span class="flag">🇲🇽</span>
+      </div>
+      <div class="pair-label">USD / MXN</div>
+    </div>
+    <div class="live-dot"><span class="dot"></span> LIVE</div>
+  </div>
+
+  <div class="rate-section">
+    <div class="rate-label">1 dólar equivale a</div>
+    <div class="rate-main">
+      <span class="currency-from">$1 =</span>
+      <span class="rate-value loading" id="rateDisplay">—</span>
+      <span class="currency-to">MXN</span>
+    </div>
+    <span class="change-badge flat" id="changeBadge">cargando...</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="converter">
+    <div class="input-row">
+      <span class="input-currency">USD</span>
+      <input class="input-field" id="usdInput" type="number" placeholder="100" min="0" inputmode="decimal">
+    </div>
+    <div class="input-row result-row">
+      <span class="input-currency" style="color:var(--gold)">MXN</span>
+      <span class="result-value" id="mxnResult">—</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Ayer</div><div class="stat-value" id="prevVal">—</div></div>
+    <div class="stat"><div class="stat-label">Fuente</div><div class="stat-value" id="sourceVal" style="font-size:11px">—</div></div>
+  </div>
+
+  <div class="footer">
+    <span class="updated" id="updatedAt">Cargando...</span>
+    <button class="refresh-btn" id="refreshBtn">↻</button>
+  </div>
+  <p class="source-tag" id="sourceTag">buscando fuente...</p>
+</div>
+
+<script>
+let currentRate = null;
+
+function getToday() {
+  return new Date().toISOString().split('T')[0];
+}
+function getYesterday() {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+}
+
+async function fetchRate() {
+  const rateEl    = document.getElementById('rateDisplay');
+  const badgeEl   = document.getElementById('changeBadge');
+  const updatedEl = document.getElementById('updatedAt');
+  const prevEl    = document.getElementById('prevVal');
+  const sourceEl  = document.getElementById('sourceVal');
+  const sourceTag = document.getElementById('sourceTag');
+  const btn       = document.getElementById('refreshBtn');
+
+  btn.classList.add('spinning');
+  rateEl.classList.add('loading');
+  updatedEl.textContent = 'Consultando...';
+
+  let rate = null, prevRate = null, sourceName = '—';
+
+  // ── API 1: fawazahmed0 via jsDelivr CDN (updates twice a day) ──
+  try {
+    const today     = getToday();
+    const yesterday = getYesterday();
+    const [rToday, rYest] = await Promise.all([
+      fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${today}/v1/currencies/usd.json`),
+      fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${yesterday}/v1/currencies/usd.json`)
+    ]);
+    if (rToday.ok) {
+      const d = await rToday.json();
+      rate = d?.usd?.mxn;
+      sourceName = 'fawazahmed0';
+    }
+    if (rYest.ok) {
+      const d = await rYest.json();
+      prevRate = d?.usd?.mxn;
+    }
+    console.log('fawazahmed0 rate:', rate);
+  } catch(e) { console.warn('fawazahmed0 failed:', e); }
+
+  // ── API 2: exchangerate-api.com free tier (no key needed for latest) ──
+  if (!rate) {
+    try {
+      const r = await fetch('https://open.er-api.com/v6/latest/USD');
+      if (r.ok) {
+        const d = await r.json();
+        rate = d?.rates?.MXN;
+        sourceName = 'ExchangeRate-API';
+        console.log('ExchangeRate-API rate:', rate);
+      }
+    } catch(e) { console.warn('open.er-api failed:', e); }
+  }
+
+  // ── API 3: frankfurter (ECB, daily) ──
+  if (!rate) {
+    try {
+      const r = await fetch('https://api.frankfurter.app/latest?from=USD&to=MXN');
+      if (r.ok) {
+        const d = await r.json();
+        rate = d?.rates?.MXN;
+        sourceName = 'Frankfurter/ECB';
+        console.log('Frankfurter rate:', rate);
+      }
+    } catch(e) { console.warn('frankfurter failed:', e); }
+  }
+
+  try {
+    if (!rate || rate < 5 || rate > 100) throw new Error('No valid rate found');
+
+    currentRate = rate;
+    rateEl.classList.remove('loading');
+    rateEl.textContent = rate.toFixed(2);
+
+    if (prevRate && prevRate > 0) {
+      const chg = ((rate - prevRate) / prevRate) * 100;
+      badgeEl.textContent = (chg >= 0 ? '▲ +' : '▼ ') + Math.abs(chg).toFixed(2) + '%';
+      badgeEl.className   = 'change-badge ' + (chg > 0.01 ? 'up' : chg < -0.01 ? 'down' : 'flat');
+      prevEl.textContent  = '$' + prevRate.toFixed(2);
+    } else {
+      badgeEl.textContent = 'hoy';
+      badgeEl.className   = 'change-badge flat';
+    }
+
+    sourceEl.textContent  = sourceName;
+    sourceTag.textContent = sourceName + ' · ' + getToday();
+    const now = new Date();
+    updatedEl.textContent = 'Act. ' + now.toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' });
+
+    convertUSD();
+
+  } catch(err) {
+    console.error('All APIs failed:', err);
+    rateEl.classList.remove('loading');
+    rateEl.textContent = '—';
+    badgeEl.textContent = 'Error · toca ↻';
+    badgeEl.className   = 'change-badge down';
+    updatedEl.textContent = 'Sin datos';
+    sourceEl.textContent = 'Error';
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+function convertUSD() {
+  const val = parseFloat(document.getElementById('usdInput').value);
+  const el  = document.getElementById('mxnResult');
+  if (!isNaN(val) && val >= 0 && currentRate) {
+    el.textContent = (val * currentRate).toLocaleString('es-MX', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  } else {
+    el.textContent = '—';
+  }
+}
+
+document.getElementById('usdInput').addEventListener('input', convertUSD);
+document.getElementById('refreshBtn').addEventListener('click', fetchRate);
+
+fetchRate();
+setInterval(fetchRate, 5 * 60 * 1000);
+</script>
+</body>
+</html>
